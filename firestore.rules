@@ -1,0 +1,623 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedSuperAdmin() {
+      return isEmailVerified() && request.auth.token.email == 'rahatiqbal420@gmail.com';
+    }
+
+    function hasActiveRole(allowedRoles) {
+      return isEmailVerified()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active'
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in allowedRoles;
+    }
+
+    function isSuperAdmin() {
+      return isBootstrappedSuperAdmin() || hasActiveRole(['super_admin']);
+    }
+
+    function isAdmin() {
+      return isSuperAdmin() || hasActiveRole(['admin']);
+    }
+
+    function canManageContent() {
+      return isAdmin() || hasActiveRole(['content_manager', 'editor']);
+    }
+
+    function canManageBrands() {
+      return isAdmin() || hasActiveRole(['brand_manager', 'content_manager']);
+    }
+
+    function hasStaffAccess() {
+      return isAdmin() || hasActiveRole(['content_manager', 'brand_manager', 'editor']);
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalBoundedList(data, field, maxLen) {
+      return !(field in data) || (data[field] is list && data[field].size() <= maxLen);
+    }
+
+    function isValidSlug(val) {
+      return val is string && val.size() >= 1 && val.size() <= 120 && val.matches('^[a-z0-9\\-]+$');
+    }
+
+    function isValidEmail(val) {
+      return val is string && val.size() >= 5 && val.size() <= 200 && val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserAccount(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && isValidEmail(data.email)
+        && isNonEmptyString(data.displayName, 120)
+        && data.role in ['super_admin', 'admin', 'content_manager', 'brand_manager', 'editor']
+        && data.status in ['active', 'suspended']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProfile(data) {
+      return data.keys().hasAll(['kind', 'name', 'headline', 'summary', 'isVisible', 'updatedAt'])
+        && data.keys().hasOnly([
+          'kind', 'name', 'headline', 'tagline', 'summary', 'vision', 'mission',
+          'philosophy', 'portraitUrl', 'heroImageUrl', 'cvUrl', 'cvFilename', 'location', 'contactEmail',
+          'coreValues', 'skills', 'stats', 'leadership', 'socialLinks', 'mediaGallery',
+          'isVisible', 'updatedAt'
+        ])
+        && data.kind in ['founder', 'corporate']
+        && isNonEmptyString(data.name, 160)
+        && isNonEmptyString(data.headline, 260)
+        && isOptionalString(data, 'tagline', 320)
+        && isNonEmptyString(data.summary, 4000)
+        && isOptionalString(data, 'vision', 2500)
+        && isOptionalString(data, 'mission', 2500)
+        && isOptionalString(data, 'philosophy', 3000)
+        && isOptionalString(data, 'portraitUrl', 1200)
+        && isOptionalString(data, 'heroImageUrl', 1200)
+        && isOptionalString(data, 'cvUrl', 1200)
+        && isOptionalString(data, 'cvFilename', 200)
+        && isOptionalString(data, 'location', 160)
+        && isOptionalString(data, 'contactEmail', 200)
+        && isOptionalBoundedList(data, 'coreValues', 12)
+        && isOptionalBoundedList(data, 'skills', 24)
+        && isOptionalBoundedList(data, 'stats', 12)
+        && isOptionalBoundedList(data, 'leadership', 20)
+        && isOptionalBoundedList(data, 'socialLinks', 12)
+        && isOptionalBoundedList(data, 'mediaGallery', 24)
+        && data.isVisible is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExperience(data) {
+      return data.keys().hasAll(['category', 'title', 'organization', 'period', 'sortOrder', 'isVisible', 'updatedAt'])
+        && data.keys().hasOnly(['category', 'title', 'organization', 'period', 'description', 'sortOrder', 'isVisible', 'updatedAt'])
+        && data.category in ['experience', 'leadership', 'education', 'journey']
+        && isNonEmptyString(data.title, 180)
+        && isNonEmptyString(data.organization, 180)
+        && isNonEmptyString(data.period, 80)
+        && isOptionalString(data, 'description', 2000)
+        && data.sortOrder is number
+        && data.isVisible is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAchievement(data) {
+      return data.keys().hasAll(['scope', 'kind', 'title', 'dateLabel', 'sortOrder', 'isVisible', 'updatedAt'])
+        && data.keys().hasOnly(['scope', 'kind', 'title', 'issuer', 'dateLabel', 'summary', 'externalUrl', 'sortOrder', 'isVisible', 'updatedAt'])
+        && data.scope in ['personal', 'corporate']
+        && data.kind in ['award', 'publication', 'milestone', 'initiative']
+        && isNonEmptyString(data.title, 200)
+        && isOptionalString(data, 'issuer', 180)
+        && isNonEmptyString(data.dateLabel, 60)
+        && isOptionalString(data, 'summary', 2000)
+        && isOptionalString(data, 'externalUrl', 500)
+        && data.sortOrder is number
+        && data.isVisible is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll(['scope', 'slug', 'title', 'category', 'summary', 'status', 'sortOrder', 'updatedAt'])
+        && data.keys().hasOnly([
+          'scope', 'slug', 'title', 'category', 'year', 'role', 'summary', 'details',
+          'coverImageUrl', 'brandSlug', 'externalUrl', 'status', 'stage', 'progress',
+          'targetDate', 'lead', 'currentUpdate', 'milestones', 'featured', 'sortOrder', 'updatedAt'
+        ])
+        && data.scope in ['personal', 'corporate']
+        && isValidSlug(data.slug)
+        && isNonEmptyString(data.title, 180)
+        && isNonEmptyString(data.category, 80)
+        && isOptionalString(data, 'year', 24)
+        && isOptionalString(data, 'role', 120)
+        && isNonEmptyString(data.summary, 1200)
+        && isOptionalString(data, 'details', 5000)
+        && isOptionalString(data, 'coverImageUrl', 1200)
+        && isOptionalString(data, 'brandSlug', 120)
+        && isOptionalString(data, 'externalUrl', 500)
+        && data.status in ['draft', 'published', 'archived']
+        && (!('stage' in data) || data.stage in ['planning', 'in_progress', 'review', 'launched', 'on_hold'])
+        && (!('progress' in data) || (data.progress is number && data.progress >= 0 && data.progress <= 100))
+        && isOptionalString(data, 'targetDate', 40)
+        && isOptionalString(data, 'lead', 120)
+        && isOptionalString(data, 'currentUpdate', 300)
+        && isOptionalBoundedList(data, 'milestones', 20)
+        && (!('featured' in data) || data.featured is bool)
+        && data.sortOrder is number
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBrand(data) {
+      return data.keys().hasAll(['slug', 'name', 'category', 'description', 'status', 'sortOrder', 'theme', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'slug', 'name', 'category', 'tagline', 'description', 'story', 'mission', 'vision',
+          'logoText', 'logoUrl', 'coverImageUrl', 'websiteUrl', 'contactEmail', 'status',
+          'sortOrder', 'pageLayout', 'theme', 'offerings', 'gallery', 'socialLinks', 'customSections',
+          'seo', 'createdAt', 'updatedAt'
+        ])
+        && isValidSlug(data.slug)
+        && isNonEmptyString(data.name, 160)
+        && isNonEmptyString(data.category, 100)
+        && isOptionalString(data, 'tagline', 240)
+        && isNonEmptyString(data.description, 2500)
+        && isOptionalString(data, 'story', 5000)
+        && isOptionalString(data, 'mission', 2000)
+        && isOptionalString(data, 'vision', 2000)
+        && isOptionalString(data, 'logoText', 60)
+        && isOptionalString(data, 'logoUrl', 1200)
+        && isOptionalString(data, 'coverImageUrl', 1200)
+        && isOptionalString(data, 'websiteUrl', 500)
+        && isOptionalString(data, 'contactEmail', 200)
+        && data.status in ['draft', 'published', 'archived']
+        && data.sortOrder is number
+        && (!('pageLayout' in data) || data.pageLayout in ['relay-lightstream', 'editorial-monolith', 'minimal-dossier'])
+        && data.theme is map
+        && isOptionalBoundedList(data, 'offerings', 20)
+        && isOptionalBoundedList(data, 'gallery', 20)
+        && isOptionalBoundedList(data, 'socialLinks', 10)
+        && isOptionalBoundedList(data, 'customSections', 15)
+        && (!('seo' in data) || data.seo is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBrandMetric(data, brandId) {
+      return data.keys().hasAll(['brandId', 'brandSlug', 'brandPublished', 'periodLabel', 'metricName', 'value', 'unit', 'sortOrder', 'updatedAt'])
+        && data.keys().hasOnly(['brandId', 'brandSlug', 'brandPublished', 'periodLabel', 'metricName', 'value', 'unit', 'milestoneNote', 'sortOrder', 'updatedAt'])
+        && data.brandId == brandId
+        && isValidSlug(data.brandSlug)
+        && data.brandPublished is bool
+        && isNonEmptyString(data.periodLabel, 40)
+        && isNonEmptyString(data.metricName, 120)
+        && data.value is number
+        && isNonEmptyString(data.unit, 32)
+        && isOptionalString(data, 'milestoneNote', 320)
+        && data.sortOrder is number
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCmsPage(data) {
+      return data.keys().hasAll(['slug', 'title', 'routePath', 'status', 'sortOrder', 'sections', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['slug', 'title', 'routePath', 'status', 'scheduledAt', 'sortOrder', 'sections', 'seo', 'createdAt', 'updatedAt'])
+        && isNonEmptyString(data.slug, 140)
+        && isNonEmptyString(data.title, 180)
+        && isNonEmptyString(data.routePath, 160)
+        && data.status in ['draft', 'published', 'scheduled']
+        && isOptionalString(data, 'scheduledAt', 64)
+        && data.sortOrder is number
+        && data.sections is list && data.sections.size() <= 25
+        && (!('seo' in data) || data.seo is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNavItem(data) {
+      return data.keys().hasAll(['location', 'label', 'href', 'isExternal', 'isVisible', 'sortOrder', 'updatedAt'])
+        && data.keys().hasOnly(['location', 'label', 'href', 'isExternal', 'isVisible', 'sortOrder', 'children', 'updatedAt'])
+        && data.location in ['header', 'footer']
+        && isNonEmptyString(data.label, 80)
+        && isNonEmptyString(data.href, 320)
+        && data.isExternal is bool
+        && data.isVisible is bool
+        && data.sortOrder is number
+        && isOptionalBoundedList(data, 'children', 10)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMediaAsset(data) {
+      return data.keys().hasAll(['filename', 'url', 'folder', 'mimeType', 'assetType', 'sizeBytes', 'altText', 'uploadedBy', 'createdAt'])
+        && data.keys().hasOnly(['filename', 'url', 'folder', 'mimeType', 'assetType', 'sizeBytes', 'altText', 'uploadedBy', 'storageMode', 'chunkCount', 'createdAt'])
+        && isNonEmptyString(data.filename, 200)
+        && isNonEmptyString(data.url, 1200)
+        && isNonEmptyString(data.folder, 80)
+        && isNonEmptyString(data.mimeType, 120)
+        && data.assetType in ['image', 'video', 'logo', 'document', 'model3d']
+        && data.sizeBytes is number && data.sizeBytes >= 0 && data.sizeBytes <= 20000000
+        && data.altText is string && data.altText.size() <= 260
+        && isValidId(data.uploadedBy)
+        && (!('storageMode' in data) || data.storageMode in ['firestore', 'external', 'bundled', 'legacy_upload'])
+        && (!('chunkCount' in data) || (data.chunkCount is number && data.chunkCount >= 0 && data.chunkCount <= 40))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMediaChunk(data, assetId) {
+      return data.keys().hasAll(['assetId', 'index', 'data', 'createdAt'])
+        && data.keys().hasOnly(['assetId', 'index', 'data', 'createdAt'])
+        && data.assetId == assetId
+        && data.index is number && data.index >= 0 && data.index < 40
+        && isNonEmptyString(data.data, 500000)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidEnquiry(data) {
+      return data.keys().hasAll(['name', 'email', 'category', 'subject', 'message', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'email', 'organization', 'category', 'brandSlug', 'subject', 'message', 'status', 'adminNotes', 'createdAt', 'updatedAt'])
+        && isNonEmptyString(data.name, 120)
+        && isValidEmail(data.email)
+        && isOptionalString(data, 'organization', 160)
+        && data.category in ['general', 'partnership', 'investment', 'brand', 'media']
+        && isOptionalString(data, 'brandSlug', 120)
+        && isNonEmptyString(data.subject, 200)
+        && isNonEmptyString(data.message, 4000)
+        && data.status in ['new', 'in_review', 'responded', 'archived']
+        && isOptionalString(data, 'adminNotes', 2000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll(['siteName', 'maintenanceMode', 'theme', 'seoDefaults', 'updatedAt'])
+        && data.keys().hasOnly(['siteName', 'domain', 'contactEmail', 'maintenanceMode', 'maintenanceMessage', 'robotsTxt', 'theme', 'seoDefaults', 'integrations', 'updatedAt'])
+        && isNonEmptyString(data.siteName, 140)
+        && isOptionalString(data, 'domain', 200)
+        && isOptionalString(data, 'contactEmail', 200)
+        && data.maintenanceMode is bool
+        && isOptionalString(data, 'maintenanceMessage', 500)
+        && isOptionalString(data, 'robotsTxt', 2000)
+        && data.theme is map
+        && data.seoDefaults is map
+        && (!('integrations' in data) || data.integrations is map)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRevision(data) {
+      return data.keys().hasAll(['entityType', 'entityId', 'entityTitle', 'summary', 'snapshot', 'editorUid', 'createdAt'])
+        && data.keys().hasOnly(['entityType', 'entityId', 'entityTitle', 'summary', 'snapshot', 'editorUid', 'editorEmail', 'createdAt'])
+        && data.entityType in ['page', 'brand', 'profile', 'project', 'settings']
+        && isValidId(data.entityId)
+        && isNonEmptyString(data.entityTitle, 200)
+        && isNonEmptyString(data.summary, 300)
+        && data.snapshot is map
+        && data.editorUid == request.auth.uid
+        && isOptionalString(data, 'editorEmail', 200)
+        && data.createdAt == request.time;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['actorUid', 'actorEmail', 'action', 'entityType', 'summary', 'createdAt'])
+        && data.keys().hasOnly(['actorUid', 'actorEmail', 'action', 'entityType', 'entityId', 'summary', 'createdAt'])
+        && data.actorUid == request.auth.uid
+        && isValidEmail(data.actorEmail)
+        && isNonEmptyString(data.action, 120)
+        && isNonEmptyString(data.entityType, 80)
+        && isOptionalString(data, 'entityId', 128)
+        && isNonEmptyString(data.summary, 400)
+        && data.createdAt == request.time;
+    }
+
+    // --- Connectivity Probe ---
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // --- RBAC User Accounts (PII Strictly Restricted) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isEmailVerified() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(userId)
+        && isValidUserAccount(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isBootstrappedSuperAdmin() && isOwner(userId) && incoming().role == 'super_admin' && incoming().status == 'active') ||
+          isSuperAdmin() ||
+          (isAdmin() && incoming().role != 'super_admin')
+        );
+      allow update: if isValidId(userId)
+        && isValidUserAccount(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isSuperAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'role', 'status', 'updatedAt'])) ||
+          (isAdmin() && existing().role != 'super_admin' && incoming().role != 'super_admin' && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'status', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isSuperAdmin() && userId != request.auth.uid;
+    }
+
+    // --- Founder & Corporate Profiles ---
+    match /profiles/{profileId} {
+      allow get: if isValidId(profileId) && (existing().isVisible == true || hasStaffAccess());
+      allow list: if existing().isVisible == true || hasStaffAccess();
+      allow create: if isValidId(profileId)
+        && isValidProfile(incoming())
+        && incoming().updatedAt == request.time
+        && canManageContent();
+      allow update: if isValidId(profileId)
+        && isValidProfile(incoming())
+        && incoming().kind == existing().kind
+        && incoming().updatedAt == request.time
+        && canManageContent()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'headline', 'tagline', 'summary', 'vision', 'mission', 'philosophy',
+          'portraitUrl', 'heroImageUrl', 'cvUrl', 'cvFilename', 'location', 'contactEmail', 'coreValues',
+          'skills', 'stats', 'leadership', 'socialLinks', 'mediaGallery', 'isVisible', 'updatedAt'
+        ]);
+      allow delete: if isValidId(profileId) && isSuperAdmin();
+    }
+
+    // --- Founder Timeline / Experience / Education ---
+    match /experiences/{experienceId} {
+      allow get: if isValidId(experienceId) && (existing().isVisible == true || hasStaffAccess());
+      allow list: if existing().isVisible == true || hasStaffAccess();
+      allow create: if isValidId(experienceId)
+        && isValidExperience(incoming())
+        && incoming().updatedAt == request.time
+        && canManageContent();
+      allow update: if isValidId(experienceId)
+        && isValidExperience(incoming())
+        && incoming().updatedAt == request.time
+        && canManageContent()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['category', 'title', 'organization', 'period', 'description', 'sortOrder', 'isVisible', 'updatedAt']);
+      allow delete: if isValidId(experienceId) && canManageContent();
+    }
+
+    // --- Achievements, Awards, Publications & Corporate Initiatives ---
+    match /achievements/{achievementId} {
+      allow get: if isValidId(achievementId) && (existing().isVisible == true || hasStaffAccess());
+      allow list: if existing().isVisible == true || hasStaffAccess();
+      allow create: if isValidId(achievementId)
+        && isValidAchievement(incoming())
+        && incoming().updatedAt == request.time
+        && canManageContent();
+      allow update: if isValidId(achievementId)
+        && isValidAchievement(incoming())
+        && incoming().updatedAt == request.time
+        && canManageContent()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['scope', 'kind', 'title', 'issuer', 'dateLabel', 'summary', 'externalUrl', 'sortOrder', 'isVisible', 'updatedAt']);
+      allow delete: if isValidId(achievementId) && canManageContent();
+    }
+
+    // --- Projects ---
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (existing().status == 'published' || hasStaffAccess());
+      allow list: if existing().status == 'published' || hasStaffAccess();
+      allow create: if isValidId(projectId)
+        && isValidProject(incoming())
+        && incoming().updatedAt == request.time
+        && hasStaffAccess();
+      allow update: if isValidId(projectId)
+        && isValidProject(incoming())
+        && incoming().updatedAt == request.time
+        && hasStaffAccess()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'scope', 'slug', 'title', 'category', 'year', 'role', 'summary', 'details',
+          'coverImageUrl', 'brandSlug', 'externalUrl', 'status', 'stage', 'progress',
+          'targetDate', 'lead', 'currentUpdate', 'milestones', 'featured', 'sortOrder', 'updatedAt'
+        ]);
+      allow delete: if isValidId(projectId) && (canManageContent() || canManageBrands());
+    }
+
+    // --- Multi-Brand Ecosystem ---
+    match /brands/{brandId} {
+      allow get: if isValidId(brandId) && (existing().status == 'published' || hasStaffAccess());
+      allow list: if existing().status == 'published' || hasStaffAccess();
+      allow create: if isValidId(brandId)
+        && isValidBrand(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && canManageBrands();
+      allow update: if isValidId(brandId)
+        && isValidBrand(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && canManageBrands()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'name', 'category', 'tagline', 'description', 'story', 'mission', 'vision',
+          'logoText', 'logoUrl', 'coverImageUrl', 'websiteUrl', 'contactEmail', 'status',
+          'sortOrder', 'pageLayout', 'theme', 'offerings', 'gallery', 'socialLinks', 'customSections',
+          'seo', 'updatedAt'
+        ]);
+      allow delete: if isValidId(brandId) && isAdmin();
+
+      // Master-Gated Live Venture Telemetry Metrics
+      match /metrics/{metricId} {
+        allow get: if isValidId(brandId) && isValidId(metricId) && (existing().brandPublished == true || hasStaffAccess());
+        allow list: if existing().brandPublished == true || hasStaffAccess();
+        allow create: if isValidId(brandId)
+          && isValidId(metricId)
+          && isValidBrandMetric(incoming(), brandId)
+          && incoming().updatedAt == request.time
+          && canManageBrands()
+          && exists(/databases/$(database)/documents/brands/$(brandId));
+        allow update: if isValidId(brandId)
+          && isValidId(metricId)
+          && isValidBrandMetric(incoming(), brandId)
+          && incoming().brandId == existing().brandId
+          && incoming().updatedAt == request.time
+          && canManageBrands()
+          && exists(/databases/$(database)/documents/brands/$(brandId))
+          && incoming().diff(existing()).affectedKeys().hasOnly(['brandSlug', 'brandPublished', 'periodLabel', 'metricName', 'value', 'unit', 'milestoneNote', 'sortOrder', 'updatedAt']);
+        allow delete: if isValidId(brandId) && isValidId(metricId) && canManageBrands();
+      }
+    }
+
+    // --- CMS Pages & Visual Page Builder ---
+    match /pages/{pageId} {
+      allow get: if isValidId(pageId) && (existing().status == 'published' || hasStaffAccess());
+      allow list: if existing().status == 'published' || hasStaffAccess();
+      allow create: if isValidId(pageId)
+        && isValidCmsPage(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && canManageContent();
+      allow update: if isValidId(pageId)
+        && isValidCmsPage(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && canManageContent()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['slug', 'title', 'routePath', 'status', 'scheduledAt', 'sortOrder', 'sections', 'seo', 'updatedAt']);
+      allow delete: if isValidId(pageId) && isAdmin();
+    }
+
+    // --- Navigation Management ---
+    match /navigation_items/{navId} {
+      allow get: if isValidId(navId) && (existing().isVisible == true || hasStaffAccess());
+      allow list: if existing().isVisible == true || hasStaffAccess();
+      allow create: if isValidId(navId)
+        && isValidNavItem(incoming())
+        && incoming().updatedAt == request.time
+        && canManageContent();
+      allow update: if isValidId(navId)
+        && isValidNavItem(incoming())
+        && incoming().updatedAt == request.time
+        && canManageContent()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['location', 'label', 'href', 'isExternal', 'isVisible', 'sortOrder', 'children', 'updatedAt']);
+      allow delete: if isValidId(navId) && canManageContent();
+    }
+
+    // --- Permanent Media Library & Chunked Cloud Payloads ---
+    match /media_assets/{assetId} {
+      allow get: if isValidId(assetId);
+      allow list: if existing().sizeBytes >= 0;
+      allow create: if isValidId(assetId)
+        && isValidMediaAsset(incoming())
+        && incoming().uploadedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && hasStaffAccess();
+      allow update: if isValidId(assetId)
+        && isValidMediaAsset(incoming())
+        && incoming().uploadedBy == existing().uploadedBy
+        && incoming().createdAt == existing().createdAt
+        && hasStaffAccess()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['filename', 'url', 'folder', 'altText', 'assetType', 'storageMode', 'chunkCount']);
+      allow delete: if isValidId(assetId) && isAdmin();
+
+      // Master-Gated Immutable Binary Chunks (Public Read for Site Images/Videos, Staff Create, Admin Delete)
+      match /chunks/{chunkId} {
+        allow get: if isValidId(assetId) && isValidId(chunkId);
+        allow list: if existing().assetId == assetId;
+        allow create: if isValidId(assetId)
+          && isValidId(chunkId)
+          && isValidMediaChunk(incoming(), assetId)
+          && incoming().createdAt == request.time
+          && hasStaffAccess()
+          && exists(/databases/$(database)/documents/media_assets/$(assetId));
+        allow update: if false;
+        allow delete: if isValidId(assetId) && isValidId(chunkId) && isAdmin();
+      }
+    }
+
+    // --- Visitor Contact Enquiries (Public Write-Only, Admin Read/Manage) ---
+    match /enquiries/{enquiryId} {
+      allow get: if isValidId(enquiryId) && hasStaffAccess();
+      allow list: if hasStaffAccess();
+      allow create: if isValidId(enquiryId)
+        && isValidEnquiry(incoming())
+        && incoming().status == 'new'
+        && (!('adminNotes' in incoming()) || incoming().adminNotes == '')
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(enquiryId)
+        && isValidEnquiry(incoming())
+        && incoming().name == existing().name
+        && incoming().email == existing().email
+        && incoming().message == existing().message
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && hasStaffAccess()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt']);
+      allow delete: if isValidId(enquiryId) && isAdmin();
+    }
+
+    // --- Global Site Settings & Theme ---
+    match /site_settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if existing().siteName is string;
+      allow create: if isValidId(settingId)
+        && isValidSiteSettings(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(settingId)
+        && isValidSiteSettings(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'siteName', 'domain', 'contactEmail', 'maintenanceMode', 'maintenanceMessage',
+          'robotsTxt', 'theme', 'seoDefaults', 'integrations', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // --- Content Revision History (Append-Only) ---
+    match /content_revisions/{revisionId} {
+      allow get: if isValidId(revisionId) && hasStaffAccess();
+      allow list: if hasStaffAccess();
+      allow create: if isValidId(revisionId)
+        && isValidRevision(incoming())
+        && hasStaffAccess();
+      allow update, delete: if false;
+    }
+
+    // --- Administrator Activity Audit Logs (Append-Only) ---
+    match /activity_logs/{logId} {
+      allow get: if isValidId(logId) && hasStaffAccess();
+      allow list: if hasStaffAccess();
+      allow create: if isValidId(logId)
+        && isValidActivityLog(incoming())
+        && hasStaffAccess();
+      allow update, delete: if false;
+    }
+  }
+}

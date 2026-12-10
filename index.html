@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RHT Ventures Ltd. — Founder Portfolio &amp; Multi-Brand Ecosystem</title>
+    <meta
+      name="description"
+      content="Explore the founder portfolio, corporate philosophy, and multi-brand operating ecosystem of RHT Ventures Ltd. with live venture progress and interactive 3D architecture."
+    />
+    <meta property="og:title" content="RHT Ventures Ltd. — Founder Portfolio &amp; Multi-Brand Ecosystem" />
+    <meta
+      property="og:description"
+      content="Explore the founder portfolio, corporate philosophy, and multi-brand operating ecosystem of RHT Ventures Ltd."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="RHT Ventures Ltd." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="RHT Ventures Ltd. — Founder Portfolio &amp; Multi-Brand Ecosystem" />
+    <meta
+      name="twitter:description"
+      content="Founder portfolio, parent holding identity, and multi-brand operating platform for RHT Ventures Ltd."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307080a'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23c8a97e' stroke-opacity='0.45' stroke-width='2'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='system-ui,sans-serif' font-size='24' font-weight='700' letter-spacing='1.5' fill='%23c8a97e'%3ERHT%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Geist:wght@100..900&family=Jost:wght@200;300;400;500;600;700&family=Outfit:wght@100..900&display=swap"
+      rel="stylesheet"
+    />
+    <script type="application/ld+json" id="rht-jsonld">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "RHT Ventures Ltd.",
+        "description": "Parent holding company and multi-brand entrepreneurial ecosystem."
+      }
+    </script>
+    <style>
+      html,
+      body,
+      #root {
+        margin: 0;
+        min-height: 100vh;
+        background-color: #07080a;
+        color: #f4f5f7;
+        color-scheme: dark;
+      }
+      #rht-boot-shell {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 24px;
+        text-align: center;
+        background-color: #07080a;
+        color: #98a0ae;
+        font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+        font-size: 13px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      #rht-boot-retry {
+        display: none;
+        margin-top: 6px;
+        padding: 10px 20px;
+        border-radius: 8px;
+        border: 0;
+        background-color: #c8a97e;
+        color: #07080a;
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        text-transform: none;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body class="bg-[#07080A] text-[#F4F5F7] antialiased selection:bg-[#C8A97E]/30 selection:text-[#F4F5F7]">
+    <div id="root">
+      <div id="rht-boot-shell">
+        <span id="rht-boot-label">RHT Ventures Ltd.</span>
+        <button id="rht-boot-retry" type="button" onclick="location.reload()">Reload Application</button>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var STORAGE_KEY = 'rht_boot_recovery_ts';
+        var RETRY_WINDOW_MS = 30000;
+        var watchdogId = null;
+        window.__RHT_APP_MOUNTED__ = false;
+
+        function clearWatchdog() {
+          if (watchdogId !== null) {
+            clearTimeout(watchdogId);
+            watchdogId = null;
+          }
+        }
+
+        function showManualFallback() {
+          var label = document.getElementById('rht-boot-label');
+          var btn = document.getElementById('rht-boot-retry');
+          if (label) label.textContent = 'Connection interrupted — tap below to reload';
+          if (btn) btn.style.display = 'inline-block';
+        }
+
+        function triggerSingleRecovery() {
+          if (window.__RHT_APP_MOUNTED__) return;
+          clearWatchdog();
+          try {
+            var lastTs = Number(sessionStorage.getItem(STORAGE_KEY) || '0');
+            var now = Date.now();
+            if (!lastTs || now - lastTs >= RETRY_WINDOW_MS) {
+              sessionStorage.setItem(STORAGE_KEY, String(now));
+              window.location.reload();
+              return;
+            }
+          } catch (_) {
+            // Ignore restricted storage environments
+          }
+          showManualFallback();
+        }
+
+        window.__RHT_MARK_MOUNTED__ = function () {
+          window.__RHT_APP_MOUNTED__ = true;
+          clearWatchdog();
+        };
+
+        window.addEventListener('vite:preloadError', function (evt) {
+          if (evt && typeof evt.preventDefault === 'function') evt.preventDefault();
+          triggerSingleRecovery();
+        });
+
+        window.addEventListener(
+          'error',
+          function (evt) {
+            if (window.__RHT_APP_MOUNTED__) return;
+            var target = evt && evt.target;
+            if (target && target.tagName === 'SCRIPT') {
+              triggerSingleRecovery();
+            }
+          },
+          true
+        );
+
+        window.addEventListener('unhandledrejection', function (evt) {
+          if (window.__RHT_APP_MOUNTED__) return;
+          var msg = String((evt && evt.reason && evt.reason.message) || (evt && evt.reason) || '');
+          if (
+            /failed to fetch dynamically imported module|importing a module script failed|outdated optimize dep|loading chunk/i.test(
+              msg
+            )
+          ) {
+            triggerSingleRecovery();
+          }
+        });
+
+        watchdogId = setTimeout(function () {
+          if (!window.__RHT_APP_MOUNTED__) {
+            triggerSingleRecovery();
+          }
+        }, 12000);
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

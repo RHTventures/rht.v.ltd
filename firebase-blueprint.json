@@ -1,0 +1,364 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Administrator or editor account with RBAC role assignment.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": {
+          "type": "string",
+          "enum": ["super_admin", "admin", "content_manager", "brand_manager", "editor"]
+        },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "status", "createdAt", "updatedAt"]
+    },
+    "ProfileDoc": {
+      "title": "ProfileDoc",
+      "description": "Founder personal portfolio or RHT Ventures corporate profile document.",
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "enum": ["founder", "corporate"] },
+        "name": { "type": "string", "maxLength": 160 },
+        "headline": { "type": "string", "maxLength": 260 },
+        "tagline": { "type": "string", "maxLength": 320 },
+        "summary": { "type": "string", "maxLength": 4000 },
+        "vision": { "type": "string", "maxLength": 2500 },
+        "mission": { "type": "string", "maxLength": 2500 },
+        "philosophy": { "type": "string", "maxLength": 3000 },
+        "portraitUrl": { "type": "string", "maxLength": 1200 },
+        "heroImageUrl": { "type": "string", "maxLength": 1200 },
+        "cvUrl": { "type": "string", "maxLength": 1200, "description": "Permanent media:// URI or https:// URL for the downloadable founder CV PDF." },
+        "cvFilename": { "type": "string", "maxLength": 200, "description": "Display and download filename for the founder CV PDF." },
+        "location": { "type": "string", "maxLength": 160 },
+        "contactEmail": { "type": "string", "maxLength": 200 },
+        "coreValues": { "type": "array", "description": "Bounded list of core value objects (max 12)." },
+        "skills": { "type": "array", "description": "Bounded list of expertise domains (max 24)." },
+        "stats": { "type": "array", "description": "Bounded list of founder impact stat items (max 12)." },
+        "leadership": { "type": "array", "description": "Bounded list of leadership members (max 20)." },
+        "socialLinks": { "type": "array", "description": "Bounded list of social links (max 12)." },
+        "mediaGallery": { "type": "array", "description": "Bounded list of media gallery items (max 24)." },
+        "isVisible": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["kind", "name", "headline", "summary", "isVisible", "updatedAt"]
+    },
+    "ExperienceItem": {
+      "title": "ExperienceItem",
+      "description": "Founder career role, leadership position, or education milestone.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["experience", "leadership", "education", "journey"] },
+        "title": { "type": "string", "maxLength": 180 },
+        "organization": { "type": "string", "maxLength": 180 },
+        "period": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "sortOrder": { "type": "number" },
+        "isVisible": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["category", "title", "organization", "period", "sortOrder", "isVisible", "updatedAt"]
+    },
+    "AchievementItem": {
+      "title": "AchievementItem",
+      "description": "Award, recognition, media publication, or corporate milestone.",
+      "type": "object",
+      "properties": {
+        "scope": { "type": "string", "enum": ["personal", "corporate"] },
+        "kind": { "type": "string", "enum": ["award", "publication", "milestone", "initiative"] },
+        "title": { "type": "string", "maxLength": 200 },
+        "issuer": { "type": "string", "maxLength": 180 },
+        "dateLabel": { "type": "string", "maxLength": 60 },
+        "summary": { "type": "string", "maxLength": 2000 },
+        "externalUrl": { "type": "string", "maxLength": 500 },
+        "sortOrder": { "type": "number" },
+        "isVisible": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["scope", "kind", "title", "dateLabel", "sortOrder", "isVisible", "updatedAt"]
+    },
+    "ProjectItem": {
+      "title": "ProjectItem",
+      "description": "Personal or corporate strategic project running under an operating brand or holding.",
+      "type": "object",
+      "properties": {
+        "scope": { "type": "string", "enum": ["personal", "corporate"] },
+        "slug": { "type": "string", "maxLength": 120, "pattern": "^[a-z0-9\\-]+$" },
+        "title": { "type": "string", "maxLength": 180 },
+        "category": { "type": "string", "maxLength": 80 },
+        "year": { "type": "string", "maxLength": 24 },
+        "role": { "type": "string", "maxLength": 120 },
+        "summary": { "type": "string", "maxLength": 1200 },
+        "details": { "type": "string", "maxLength": 5000 },
+        "coverImageUrl": { "type": "string", "maxLength": 1200 },
+        "brandSlug": { "type": "string", "maxLength": 120 },
+        "externalUrl": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "stage": { "type": "string", "enum": ["planning", "in_progress", "review", "launched", "on_hold"] },
+        "progress": { "type": "number", "description": "Completion percentage from 0 to 100." },
+        "targetDate": { "type": "string", "maxLength": 40 },
+        "lead": { "type": "string", "maxLength": 120 },
+        "currentUpdate": { "type": "string", "maxLength": 300 },
+        "milestones": { "type": "array", "description": "Bounded list of project milestones (max 20)." },
+        "featured": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["scope", "slug", "title", "category", "summary", "status", "sortOrder", "updatedAt"]
+    },
+    "BrandEntity": {
+      "title": "BrandEntity",
+      "description": "Operating business brand under RHT Ventures Ltd. with isolated visual identity.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 120, "pattern": "^[a-z0-9\\-]+$" },
+        "name": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "maxLength": 100 },
+        "tagline": { "type": "string", "maxLength": 240 },
+        "description": { "type": "string", "maxLength": 2500 },
+        "story": { "type": "string", "maxLength": 5000 },
+        "mission": { "type": "string", "maxLength": 2000 },
+        "vision": { "type": "string", "maxLength": 2000 },
+        "logoText": { "type": "string", "maxLength": 60 },
+        "logoUrl": { "type": "string", "maxLength": 1200 },
+        "coverImageUrl": { "type": "string", "maxLength": 1200 },
+        "websiteUrl": { "type": "string", "maxLength": 500 },
+        "contactEmail": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "sortOrder": { "type": "number" },
+        "pageLayout": {
+          "type": "string",
+          "enum": ["relay-lightstream", "editorial-monolith", "minimal-dossier"],
+          "description": "Selectable brand page layout template saved per operating brand."
+        },
+        "theme": { "type": "object", "description": "Isolated brand color and typography settings." },
+        "offerings": { "type": "array", "description": "Products and services (max 20)." },
+        "gallery": { "type": "array", "description": "Gallery image items (max 20)." },
+        "socialLinks": { "type": "array", "description": "Social links (max 10)." },
+        "customSections": { "type": "array", "description": "Ordered custom page sections (max 15)." },
+        "seo": { "type": "object", "description": "Per-brand SEO title, description, canonical, ogImage." },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "name", "category", "description", "status", "sortOrder", "theme", "createdAt", "updatedAt"]
+    },
+    "BrandMetric": {
+      "title": "BrandMetric",
+      "description": "Live milestone and KPI time-series entry for a portfolio brand.",
+      "type": "object",
+      "properties": {
+        "brandId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "brandSlug": { "type": "string", "maxLength": 120 },
+        "brandPublished": { "type": "boolean" },
+        "periodLabel": { "type": "string", "maxLength": 40 },
+        "metricName": { "type": "string", "maxLength": 120 },
+        "value": { "type": "number" },
+        "unit": { "type": "string", "maxLength": 32 },
+        "milestoneNote": { "type": "string", "maxLength": 320 },
+        "sortOrder": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["brandId", "brandSlug", "brandPublished", "periodLabel", "metricName", "value", "unit", "sortOrder", "updatedAt"]
+    },
+    "CmsPage": {
+      "title": "CmsPage",
+      "description": "CMS-managed page with visual page builder section list and SEO settings.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 140 },
+        "title": { "type": "string", "maxLength": 180 },
+        "routePath": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["draft", "published", "scheduled"] },
+        "scheduledAt": { "type": "string", "maxLength": 64 },
+        "sortOrder": { "type": "number" },
+        "sections": { "type": "array", "description": "Controlled visual builder sections (max 25)." },
+        "seo": { "type": "object", "description": "Page SEO metadata." },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "title", "routePath", "status", "sortOrder", "sections", "createdAt", "updatedAt"]
+    },
+    "NavigationItem": {
+      "title": "NavigationItem",
+      "description": "Header or footer navigation menu link with optional dropdown children.",
+      "type": "object",
+      "properties": {
+        "location": { "type": "string", "enum": ["header", "footer"] },
+        "label": { "type": "string", "maxLength": 80 },
+        "href": { "type": "string", "maxLength": 320 },
+        "isExternal": { "type": "boolean" },
+        "isVisible": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "children": { "type": "array", "description": "Dropdown child links (max 10)." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["location", "label", "href", "isExternal", "isVisible", "sortOrder", "updatedAt"]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Uploaded or curated media library asset metadata.",
+      "type": "object",
+      "properties": {
+        "filename": { "type": "string", "maxLength": 200 },
+        "url": { "type": "string", "maxLength": 1200 },
+        "folder": { "type": "string", "maxLength": 80 },
+        "mimeType": { "type": "string", "maxLength": 120 },
+        "assetType": { "type": "string", "enum": ["image", "video", "logo", "document", "model3d"] },
+        "sizeBytes": { "type": "number" },
+        "altText": { "type": "string", "maxLength": 260 },
+        "uploadedBy": { "type": "string", "maxLength": 128 },
+        "storageMode": { "type": "string", "enum": ["firestore", "external", "bundled", "legacy_upload"] },
+        "chunkCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["filename", "url", "folder", "mimeType", "assetType", "sizeBytes", "altText", "uploadedBy", "createdAt"]
+    },
+    "MediaChunk": {
+      "title": "MediaChunk",
+      "description": "Immutable base64 binary chunk storing permanent uploaded media in Firestore.",
+      "type": "object",
+      "properties": {
+        "assetId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "index": { "type": "number" },
+        "data": { "type": "string", "maxLength": 500000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["assetId", "index", "data", "createdAt"]
+    },
+    "Enquiry": {
+      "title": "Enquiry",
+      "description": "Contact enquiry submitted by public visitors (PII restricted to admins).",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "organization": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "enum": ["general", "partnership", "investment", "brand", "media"] },
+        "brandSlug": { "type": "string", "maxLength": 120 },
+        "subject": { "type": "string", "maxLength": 200 },
+        "message": { "type": "string", "maxLength": 4000 },
+        "status": { "type": "string", "enum": ["new", "in_review", "responded", "archived"] },
+        "adminNotes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "category", "subject", "message", "status", "createdAt", "updatedAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Global site identity, UI theme tokens, SEO defaults, and maintenance settings.",
+      "type": "object",
+      "properties": {
+        "siteName": { "type": "string", "maxLength": 140 },
+        "domain": { "type": "string", "maxLength": 200 },
+        "contactEmail": { "type": "string", "maxLength": 200 },
+        "maintenanceMode": { "type": "boolean" },
+        "maintenanceMessage": { "type": "string", "maxLength": 500 },
+        "robotsTxt": { "type": "string", "maxLength": 2000 },
+        "theme": { "type": "object", "description": "Global theme tokens (never overwrites brand themes)." },
+        "seoDefaults": { "type": "object", "description": "Default global SEO and social metadata." },
+        "integrations": { "type": "object", "description": "Non-secret integration flags and public measurement IDs." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["siteName", "maintenanceMode", "theme", "seoDefaults", "updatedAt"]
+    },
+    "ContentRevision": {
+      "title": "ContentRevision",
+      "description": "Immutable content snapshot for safe version inspection and restoration.",
+      "type": "object",
+      "properties": {
+        "entityType": { "type": "string", "enum": ["page", "brand", "profile", "project", "settings"] },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "entityTitle": { "type": "string", "maxLength": 200 },
+        "summary": { "type": "string", "maxLength": 300 },
+        "snapshot": { "type": "object" },
+        "editorUid": { "type": "string", "maxLength": 128 },
+        "editorEmail": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["entityType", "entityId", "entityTitle", "summary", "snapshot", "editorUid", "createdAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Append-only administrator activity audit record.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 200 },
+        "action": { "type": "string", "maxLength": 120 },
+        "entityType": { "type": "string", "maxLength": 80 },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "entityType", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "RBAC user directory with PII restricted to account owner and user-management admins."
+    },
+    "/profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/ProfileDoc" },
+      "description": "Founder personal profile ('founder') and RHT Ventures corporate profile ('corporate')."
+    },
+    "/experiences/{experienceId}": {
+      "schema": { "$ref": "#/entities/ExperienceItem" },
+      "description": "Ordered founder career, leadership, education, and entrepreneurial timeline entries."
+    },
+    "/achievements/{achievementId}": {
+      "schema": { "$ref": "#/entities/AchievementItem" },
+      "description": "Personal and corporate awards, publications, initiatives, and verified milestones."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/ProjectItem" },
+      "description": "Personal and corporate flagship projects."
+    },
+    "/brands/{brandId}": {
+      "schema": { "$ref": "#/entities/BrandEntity" },
+      "description": "Operating business brands under RHT Ventures Ltd. with isolated brand themes."
+    },
+    "/brands/{brandId}/metrics/{metricId}": {
+      "schema": { "$ref": "#/entities/BrandMetric" },
+      "description": "Live KPI and milestone telemetry entries powering venture growth visualizations."
+    },
+    "/pages/{pageId}": {
+      "schema": { "$ref": "#/entities/CmsPage" },
+      "description": "CMS-managed public pages and Visual Page Builder section compositions."
+    },
+    "/navigation_items/{navId}": {
+      "schema": { "$ref": "#/entities/NavigationItem" },
+      "description": "Header and footer navigation links."
+    },
+    "/media_assets/{assetId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Uploaded and curated media asset metadata."
+    },
+    "/media_assets/{assetId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/MediaChunk" },
+      "description": "Immutable chunked binary payload documents for permanent uploaded images and videos."
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/Enquiry" },
+      "description": "Visitor enquiries; public write-only creation, strictly admin-only reads and workflow updates."
+    },
+    "/site_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Global site configuration singleton ('global')."
+    },
+    "/content_revisions/{revisionId}": {
+      "schema": { "$ref": "#/entities/ContentRevision" },
+      "description": "Immutable revision history snapshots for safe rollback."
+    },
+    "/activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Append-only administrator audit log."
+    }
+  }
+}
